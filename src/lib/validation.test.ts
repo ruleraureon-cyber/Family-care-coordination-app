@@ -46,3 +46,10 @@ describe("other schemas", () => {
     expect(createCircleSchema.safeParse({ name: "Mum", recipientName: "Mum", setupFor: "someone_else" }).success).toBe(false);
   });
 });
+
+describe("checkboxes", () => {
+  it("treats a missing (unticked) checkbox as false rather than an error", () => {
+    const r = permissionSchema.parse({ purpose: "Shopping rota", categories: ["tasks"], roles: ["member"], basis: "recipient_agreed_in_person", reviewBy: "2027-01-01" });
+    expect(r.attested).toBe(false);
+  });
+});

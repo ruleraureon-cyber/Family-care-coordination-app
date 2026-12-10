@@ -12,7 +12,7 @@ const noSecrets = (field: string) => (v: string | null | undefined, ctx: z.Refin
   }
 };
 
-const checkbox = z.union([z.literal("on"), z.literal("true"), z.literal(""), z.null(), z.undefined()]).transform((v) => v === "on" || v === "true");
+const checkbox = z.union([z.literal("on"), z.literal("true"), z.literal(""), z.null()]).optional().transform((v) => v === "on" || v === "true");
 const localDateTime = z.string().trim().transform((v, ctx) => {
   if (v === "") return null;
   const iso = localInputToIso(v);

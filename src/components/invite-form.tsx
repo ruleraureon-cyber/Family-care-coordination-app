@@ -15,7 +15,7 @@ export function InviteForm({ action, circleId, roleOptions }: { action: (p: Acti
     )}>
       <input type="hidden" name="circleId" value={circleId} />
       <TextField name="email" label="Their email address" type="email" autoComplete="off" hint="They must sign in with this exact email to accept." />
-      <SelectField name="role" label="Role" options={roleOptions} />
+      <SelectField name="role" label="Role" options={roleOptions} defaultValue="member" hint="Start with the least access someone needs. You can change it later." />
       <SelectField name="validDays" label="Invitation expires after" defaultValue="7" options={[["1", "1 day"], ["3", "3 days"], ["7", "7 days"], ["14", "14 days"]]} />
       <SubmitButton pendingText="Creating…">Create invitation</SubmitButton>
     </ActionForm>

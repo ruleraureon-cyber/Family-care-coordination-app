@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useActionState, useContext, useId, useState, type ReactNode } from "react";
+import { createContext, useActionState, useContext, useId, useState, useTransition, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import Link from "next/link";
 import type { ActionResult } from "@/lib/action";
@@ -8,6 +8,7 @@ import { needsSafetySignposting, findClinicalContent } from "@/lib/safety";
 import { buttonClass } from "./ui";
 
 const ErrorsContext = createContext<Record<string, string>>({});
+const PendingContext = createContext<boolean | null>(null);
 
 type Action = (prev: ActionResult, formData: FormData) => Promise<ActionResult>;
 
@@ -22,6 +23,7 @@ export function ActionForm({
   renderSuccess?: (r: ActionResult) => ReactNode;
 }) {
   const [state, formAction] = useActionState(action, { ok: false } as ActionResult);
+  const [pending, startTransition] = useTransition();
   const [formKey, setFormKey] = useState(0);
   const [lastState, setLastState] = useState(state);
   if (state !== lastState) {
@@ -30,7 +32,11 @@ export function ActionForm({
   }
   return (
     <ErrorsContext.Provider value={state.errors ?? {}}>
-      <form key={formKey} action={formAction} className={className} noValidate>
+     <PendingContext.Provider value={pending}>
+      {/* Submitted via onSubmit so React does not clear what the user typed when there is an error.
+          The action attribute keeps the form working before JavaScript loads. */}
+      <form key={formKey} action={formAction} className={className} noValidate
+        onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); startTransition(() => formAction(fd)); }}>
         {children}
         <div aria-live="polite" role="status">
           {state.ok && (renderSuccess ? renderSuccess(state) : state.message && (
@@ -41,12 +47,15 @@ export function ActionForm({
           )}
         </div>
       </form>
+     </PendingContext.Provider>
     </ErrorsContext.Provider>
   );
 }
 
 export function SubmitButton({ children, variant = "primary", pendingText = "Saving…" }: { children: ReactNode; variant?: "primary" | "secondary" | "danger"; pendingText?: string }) {
-  const { pending } = useFormStatus();
+  const status = useFormStatus();
+  const ctxPending = useContext(PendingContext);
+  const pending = ctxPending ?? status.pending;
   return (
     <button type="submit" className={buttonClass[variant]} disabled={pending} aria-disabled={pending}>
       {pending ? pendingText : children}

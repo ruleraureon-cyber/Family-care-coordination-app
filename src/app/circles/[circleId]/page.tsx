@@ -27,6 +27,7 @@ export default async function Dashboard({ params, searchParams }: { params: Prom
   const updates = (updatesRes.data ?? []) as Record<string, string>[];
   const myRequests = tasks.filter((t) => t.assignee_id === user.id && t.assignment_status === "pending");
   const myApptRequests = appts.filter((a) => a.companion_id === user.id && a.companion_status === "pending");
+  const myAccepted = tasks.filter((t) => t.assignee_id === user.id && t.assignment_status === "accepted");
   const uncovered = tasks.filter((t) => t.assignment_status !== "accepted");
   const overdue = tasks.filter((t) => t.due_at && new Date(t.due_at) < new Date());
   const hasMfa = (factorsRes.data?.totp ?? []).some((f) => f.status === "verified");
@@ -75,6 +76,21 @@ export default async function Dashboard({ params, searchParams }: { params: Prom
                   <ActionButton action={acceptAppointment} fields={{ circleId, appointmentId: a.id }} variant="primary">Accept</ActionButton>
                   <ActionButton action={declineAppointment} fields={{ circleId, appointmentId: a.id }}>Decline</ActionButton>
                 </div>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      {myAccepted.length > 0 && (
+        <Card aria-labelledby="mine-h">
+          <h2 id="mine-h" className="mb-3 text-lg font-semibold">You&apos;ve agreed to do</h2>
+          <ul className="space-y-2">
+            {myAccepted.map((t) => (
+              <li key={t.id} className="flex flex-wrap items-center gap-2">
+                <Link href={`/circles/${circleId}/tasks/${t.id}`} className="underline">{t.title}</Link>
+                <span className="text-sm text-slate-700">{formatDateTime(t.due_at)}</span>
+                <TaskStatusBadge status={t.status} dueAt={t.due_at} />
               </li>
             ))}
           </ul>
