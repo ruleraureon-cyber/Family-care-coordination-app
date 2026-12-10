@@ -34,9 +34,10 @@ export async function makeAnon(): Promise<SupabaseClient> {
 }
 
 /** Unwraps a Supabase response, throwing on error. */
-export function ok<T>(res: { data: T; error: unknown }): T {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function ok<T>(res: { data: T; error: unknown }): NonNullable<T> & any {
   if (res.error) throw res.error;
-  return res.data;
+  return res.data as NonNullable<T>;
 }
 
 export const inDays = (n: number) => {

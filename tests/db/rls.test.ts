@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 /**
  * Row Level Security and permission tests. These run against a real local Supabase
  * (Postgres + GoTrue + PostgREST) using ordinary signed-in user sessions, exactly as the
@@ -219,12 +220,12 @@ describe("roles", () => {
 
   it("coordinators-only rows are hidden from members", async () => {
     const tasks = ok(await member.client.from("tasks").select("id").eq("circle_id", circleId));
-    expect(tasks.map((t) => t.id)).toContain(content.task.id);
-    expect(tasks.map((t) => t.id)).not.toContain(content.privateTask.id);
+    expect(tasks.map((t: any) => t.id)).toContain(content.task.id);
+    expect(tasks.map((t: any) => t.id)).not.toContain(content.privateTask.id);
     const updates = ok(await member.client.from("updates").select("id").eq("circle_id", circleId));
-    expect(updates.map((u) => u.id)).not.toContain(content.privateUpdate.id);
+    expect(updates.map((u: any) => u.id)).not.toContain(content.privateUpdate.id);
     const coordTasks = ok(await coordinator.client.from("tasks").select("id").eq("circle_id", circleId));
-    expect(coordTasks.map((t) => t.id)).toContain(content.privateTask.id);
+    expect(coordTasks.map((t: any) => t.id)).toContain(content.privateTask.id);
   });
 
   it("read-only helpers see nothing that was not shared with their role", async () => {
@@ -239,7 +240,7 @@ describe("roles", () => {
   it("members cannot see invitations, the access history or invite people", async () => {
     expect(ok(await member.client.from("invitations").select("id").eq("circle_id", circleId))).toEqual([]);
     const audit = ok(await member.client.from("audit_events").select("id, actor_id").eq("circle_id", circleId));
-    expect(audit.every((r) => r.actor_id === member.id)).toBe(true);
+    expect(audit.every((r: any) => r.actor_id === member.id)).toBe(true);
     const inv = await member.client.rpc("create_invitation", { p_circle: circleId, p_email: "z@example.test", p_role: "member", p_valid_days: 7 });
     expect(inv.error).not.toBeNull();
   });
@@ -268,7 +269,7 @@ describe("roles", () => {
     const after = ok(await admin.from("tasks").select("assignment_status").eq("id", t.id).single());
     expect(after.assignment_status).toBe("accepted");
     const events = ok(await owner.client.from("task_events").select("event_type").eq("task_id", t.id));
-    expect(events.map((e) => e.event_type)).toEqual(expect.arrayContaining(["created", "requested", "accepted"]));
+    expect(events.map((e: any) => e.event_type)).toEqual(expect.arrayContaining(["created", "requested", "accepted"]));
   });
 
   it("assigning to a read-only helper or a non-member is refused", async () => {
@@ -430,7 +431,7 @@ describe("audit trail", () => {
     const { owner, circleId } = await circleWithMembers();
     const m = await makeUser("M");
     await join(owner, circleId, m, "member");
-    const actions = ok(await owner.client.from("audit_events").select("action").eq("circle_id", circleId)).map((r) => r.action);
+    const actions = ok(await owner.client.from("audit_events").select("action").eq("circle_id", circleId)).map((r: any) => r.action);
     expect(actions).toEqual(expect.arrayContaining(["circle_created", "permission_granted", "invitation_created", "invitation_accepted"]));
     const forge = await owner.client.from("audit_events").insert({ circle_id: circleId, action: "fake" });
     expect(forge.error).not.toBeNull();
@@ -487,7 +488,7 @@ describe("leaving and deletion", () => {
     expect((await owner.client.rpc("prepare_account_deletion")).error?.message).toMatch(/Hand over ownership/);
 
     ok(await member.client.rpc("prepare_account_deletion"));
-    ok(await admin.auth.admin.deleteUser(member.id));
+    expect((await admin.auth.admin.deleteUser(member.id)).error).toBeNull();
     const row = ok(await admin.from("updates").select("body, author_id").eq("id", post.id).single());
     expect(row).toEqual({ body: null, author_id: null });
     expect(ok(await admin.from("circle_members").select("id").eq("user_id", member.id))).toEqual([]);
