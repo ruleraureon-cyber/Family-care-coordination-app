@@ -15,6 +15,9 @@ async function signUp(page: Page, name: string, email: string, next?: string) {
 }
 
 async function expectNoSeriousA11yIssues(page: Page) {
+  // Next.js streams metadata: <title> is appended after the page body, so wait for it
+  // before scanning, or axe can race it and report a missing document title.
+  await expect(page).toHaveTitle(/CareCircle/);
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
   expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
